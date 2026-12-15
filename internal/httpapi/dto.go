@@ -296,3 +296,56 @@ type sessionReportDTO struct {
 	*stateDTO
 	Transactions []transactionDTO `json:"transactions"`
 }
+
+type matchRecordPlayerDTO struct {
+	SessionPlayerID int64         `json:"session_player_id"`
+	PlayerID        int64         `json:"player_id"`
+	Name            string        `json:"name"`
+	Gender          domain.Gender `json:"gender"`
+	Level           domain.Level  `json:"level"`
+}
+
+type matchRecordDTO struct {
+	ID          int64                  `json:"id"`
+	SessionID   int64                  `json:"session_id"`
+	SessionDate string                 `json:"session_date"`
+	CourtIndex  int                    `json:"court_index"`
+	StartedAt   *time.Time             `json:"started_at"`
+	FinishedAt  *time.Time             `json:"finished_at"`
+	ScoreA      *int                   `json:"score_a"`
+	ScoreB      *int                   `json:"score_b"`
+	TeamA       []matchRecordPlayerDTO `json:"team_a"`
+	TeamB       []matchRecordPlayerDTO `json:"team_b"`
+}
+
+func toMatchRecordDTO(r domain.MatchRecord) matchRecordDTO {
+	out := matchRecordDTO{ID: r.ID, SessionID: r.SessionID, SessionDate: r.SessionDate, CourtIndex: r.CourtIndex,
+		StartedAt: r.StartedAt, FinishedAt: r.FinishedAt, TeamA: []matchRecordPlayerDTO{}, TeamB: []matchRecordPlayerDTO{}}
+	if r.Score != nil {
+		a, b := r.Score.A, r.Score.B
+		out.ScoreA, out.ScoreB = &a, &b
+	}
+	for _, p := range r.Players {
+		dto := matchRecordPlayerDTO{SessionPlayerID: p.SessionPlayerID, PlayerID: p.PlayerID, Name: p.Name, Gender: p.Gender, Level: p.Level}
+		if p.Team == domain.TeamA {
+			out.TeamA = append(out.TeamA, dto)
+		} else {
+			out.TeamB = append(out.TeamB, dto)
+		}
+	}
+	return out
+}
+
+func toMatchRecordDTOs(rs []domain.MatchRecord) []matchRecordDTO {
+	out := make([]matchRecordDTO, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, toMatchRecordDTO(r))
+	}
+	return out
+}
+
+type playerHistoryDTO struct {
+	Matches []matchRecordDTO `json:"matches"`
+	Wins    int              `json:"wins"`
+	Losses  int              `json:"losses"`
+}

@@ -74,10 +74,12 @@ func New(cfg Config) http.Handler {
 	route("POST /api/players", s.createPlayer)
 	route("PUT /api/players/{id}", s.updatePlayer)
 	route("DELETE /api/players/{id}", s.deletePlayer)
+	route("GET /api/players/{id}/matches", s.playerMatches)
 
 	route("GET /api/session/current", s.currentSession)
 	route("POST /api/sessions", s.createSession)
 	route("GET /api/sessions/{id}", s.getSession)
+	route("GET /api/sessions/{id}/matches", s.sessionMatches)
 	route("POST /api/sessions/{id}/end", s.endSession)
 	route("PUT /api/sessions/{id}/courts", s.setCourtCount)
 	route("POST /api/sessions/{id}/players", s.checkIn)
@@ -91,6 +93,7 @@ func New(cfg Config) http.Handler {
 	route("POST /api/matches/{id}/confirm", s.confirm)
 	route("DELETE /api/matches/{id}", s.dismiss)
 	route("POST /api/matches/{id}/finish", s.finish)
+	route("PUT /api/matches/{id}/score", s.setScore)
 
 	route("GET /api/transactions", s.listTransactions)
 	route("POST /api/transactions", s.createTransaction)

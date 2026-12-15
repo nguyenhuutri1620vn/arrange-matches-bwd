@@ -186,6 +186,27 @@ func TestSessionFlowOverHTTP(t *testing.T) {
 	if report.Income != 70000 || len(report.Sessions) != 1 || report.Sessions[0].PlayerCount != 4 {
 		t.Fatalf("report: %+v", report)
 	}
+
+	// Scores go on finished matches, even after the session ended.
+	var rec matchRecordDTO
+	if status := c.do("PUT", "/api/matches/"+itoa(matchID)+"/score", map[string]int{"score_a": 21, "score_b": 21}, &errBody); status != http.StatusBadRequest || errBody.Error.Code != "invalid_score" {
+		t.Fatalf("tie score: %d %+v", status, errBody)
+	}
+	if status := c.do("PUT", "/api/matches/"+itoa(matchID)+"/score", map[string]int{"score_a": 21, "score_b": 17}, &rec); status != http.StatusOK ||
+		rec.ScoreA == nil || *rec.ScoreA != 21 || *rec.ScoreB != 17 || len(rec.TeamA) != 2 || len(rec.TeamB) != 2 {
+		t.Fatalf("set score: %d %+v", status, rec)
+	}
+	var list []matchRecordDTO
+	if status := c.do("GET", "/api/sessions/"+itoa(sid)+"/matches", nil, &list); status != http.StatusOK || len(list) != 1 || list[0].CourtIndex != 1 {
+		t.Fatalf("session matches: %d %+v", status, list)
+	}
+	var hist playerHistoryDTO
+	if status := c.do("GET", "/api/players/"+itoa(rec.TeamA[0].PlayerID)+"/matches", nil, &hist); status != http.StatusOK || hist.Wins != 1 || len(hist.Matches) != 1 {
+		t.Fatalf("player matches: %d %+v", status, hist)
+	}
+	if status := c.do("PUT", "/api/matches/"+itoa(matchID)+"/score", map[string]any{"score_a": nil, "score_b": nil}, &rec); status != http.StatusOK || rec.ScoreA != nil {
+		t.Fatalf("clear score: %d %+v", status, rec)
+	}
 }
 
 func itoa(n int64) string {
