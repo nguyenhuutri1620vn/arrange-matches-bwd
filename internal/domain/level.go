@@ -29,6 +29,21 @@ func Levels() []Level {
 // Score is the numeric strength used for balancing. Invalid levels score 0.
 func (l Level) Score() int { return levelScores[l] }
 
+// Up is the next level above; false at the top or for an invalid level.
+func (l Level) Up() (Level, bool) { return l.step(1) }
+
+// Down is the next level below; false at the bottom or for an invalid level.
+func (l Level) Down() (Level, bool) { return l.step(-1) }
+
+func (l Level) step(d int) (Level, bool) {
+	all := Levels()
+	i := l.Score() - 1 + d
+	if !l.Valid() || i < 0 || i >= len(all) {
+		return l, false
+	}
+	return all[i], true
+}
+
 func (l Level) Valid() bool {
 	_, ok := levelScores[l]
 	return ok

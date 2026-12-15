@@ -33,19 +33,23 @@ type settingsDTO struct {
 	GenderGapThreshold int   `json:"gender_gap_threshold"`
 	BalanceThreshold   int   `json:"balance_threshold"`
 	RepeatLookback     int   `json:"repeat_lookback"`
+	PointsPerLevel     int   `json:"rating_points_per_level"`
+	SuggestMargin      int   `json:"rating_suggest_margin"`
 }
 
 func toSettingsDTO(s domain.Settings) settingsDTO {
 	return settingsDTO{
 		FeeMale: s.FeeMale, FeeFemale: s.FeeFemale, CourtFee: s.CourtFee,
 		GenderGapThreshold: s.Rules.GenderGapThreshold, BalanceThreshold: s.Rules.BalanceThreshold, RepeatLookback: s.Rules.RepeatLookback,
+		PointsPerLevel: s.Rating.PointsPerLevel, SuggestMargin: s.Rating.SuggestMargin,
 	}
 }
 
 func (d settingsDTO) toDomain() domain.Settings {
 	return domain.Settings{
 		FeeMale: d.FeeMale, FeeFemale: d.FeeFemale, CourtFee: d.CourtFee,
-		Rules: domain.MatchRules{GenderGapThreshold: d.GenderGapThreshold, BalanceThreshold: d.BalanceThreshold, RepeatLookback: d.RepeatLookback},
+		Rules:  domain.MatchRules{GenderGapThreshold: d.GenderGapThreshold, BalanceThreshold: d.BalanceThreshold, RepeatLookback: d.RepeatLookback},
+		Rating: domain.RatingRules{PointsPerLevel: d.PointsPerLevel, SuggestMargin: d.SuggestMargin},
 	}
 }
 
@@ -348,4 +352,37 @@ type playerHistoryDTO struct {
 	Matches []matchRecordDTO `json:"matches"`
 	Wins    int              `json:"wins"`
 	Losses  int              `json:"losses"`
+}
+
+type levelChangeDTO struct {
+	PlayerID int64        `json:"player_id"`
+	Name     string       `json:"name"`
+	Team     domain.Team  `json:"team"`
+	From     domain.Level `json:"from"`
+	To       domain.Level `json:"to"`
+}
+
+type levelSuggestionDTO struct {
+	Better    domain.Team      `json:"better"`
+	Deviation int              `json:"deviation"`
+	Changes   []levelChangeDTO `json:"changes"`
+}
+
+// scoreResultDTO is the match record plus, when the score is far from what
+// the levels predict, a level suggestion for the host.
+type scoreResultDTO struct {
+	matchRecordDTO
+	LevelSuggestion *levelSuggestionDTO `json:"level_suggestion"`
+}
+
+func toScoreResultDTO(r session.ScoreResult) scoreResultDTO {
+	out := scoreResultDTO{matchRecordDTO: toMatchRecordDTO(r.Match)}
+	if sg := r.Suggestion; sg != nil {
+		dto := &levelSuggestionDTO{Better: sg.Better, Deviation: sg.Deviation, Changes: []levelChangeDTO{}}
+		for _, c := range sg.Changes {
+			dto.Changes = append(dto.Changes, levelChangeDTO{PlayerID: c.PlayerID, Name: c.Name, Team: c.Team, From: c.From, To: c.To})
+		}
+		out.LevelSuggestion = dto
+	}
+	return out
 }

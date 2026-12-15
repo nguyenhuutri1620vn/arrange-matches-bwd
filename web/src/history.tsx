@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api, type MatchRecord, type MatchRecordPlayer, type PlayerHistory } from './api'
+import { api, type LevelSuggestion, type MatchRecord, type MatchRecordPlayer, type PlayerHistory } from './api'
 import { dateVN, timeVN } from './format'
-import { ErrorBanner, Field, Sheet, useAction } from './ui'
+import { buzz, ErrorBanner, Field, Sheet, useAction } from './ui'
 
 const MAX_POINTS = 99
 
@@ -104,14 +104,7 @@ function MatchList({
         })}
       </ul>
       {editing && (
-        <ScoreSheet
-          match={editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null)
-            onSaved()
-          }}
-        />
+        <ScoreSheet match={editing} onClose={() => setEditing(null)} onSaved={onSaved} />
       )}
     </>
   )
@@ -131,9 +124,12 @@ function Team({ players, won, highlight, right }: { players: MatchRecordPlayer[]
 
 const names = (ps: MatchRecordPlayer[]) => ps.map((p) => p.name).join(', ')
 
+/** Enters the score; when it is far from what the levels predict, the sheet
+ * turns into a level suggestion instead of closing. */
 function ScoreSheet({ match, onClose, onSaved }: { match: MatchRecord; onClose: () => void; onSaved: () => void }) {
   const [a, setA] = useState(match.score_a?.toString() ?? '')
   const [b, setB] = useState(match.score_b?.toString() ?? '')
+  const [suggestion, setSuggestion] = useState<LevelSuggestion | null>(null)
   const { busy, error, setError, run } = useAction()
 
   const submit = async (e: FormEvent) => {
@@ -148,12 +144,20 @@ function ScoreSheet({ match, onClose, onSaved }: { match: MatchRecord; onClose: 
       setError('Tỉ số không được hòa.')
       return
     }
-    if ((await run(() => api.setScore(match.id, sa, sb))) !== undefined) onSaved()
+    const res = await run(() => api.setScore(match.id, sa, sb))
+    if (res === undefined) return
+    onSaved()
+    if (res.level_suggestion) setSuggestion(res.level_suggestion)
+    else onClose()
   }
 
   const clear = async () => {
-    if ((await run(() => api.setScore(match.id, null, null))) !== undefined) onSaved()
+    if ((await run(() => api.setScore(match.id, null, null))) === undefined) return
+    onSaved()
+    onClose()
   }
+
+  if (suggestion) return <SuggestionSheet match={match} suggestion={suggestion} onClose={onClose} onChanged={onSaved} />
 
   return (
     <Sheet title={`Tỉ số sân ${match.court_index} · ${timeVN(match.started_at)}`} onClose={onClose}>
@@ -176,6 +180,77 @@ function ScoreSheet({ match, onClose, onSaved }: { match: MatchRecord; onClose: 
           </button>
         )}
       </form>
+    </Sheet>
+  )
+}
+
+function SuggestionSheet({
+  match,
+  suggestion,
+  onClose,
+  onChanged,
+}: {
+  match: MatchRecord
+  suggestion: LevelSuggestion
+  onClose: () => void
+  onChanged: () => void
+}) {
+  // Nobody is ticked: one doubles match cannot say which teammate made the difference.
+  const [picked, setPicked] = useState<Set<number>>(new Set())
+  const { busy, error, setError, run } = useAction()
+  const better = suggestion.better === 'A' ? match.team_a : match.team_b
+  const ups = suggestion.changes.filter((c) => c.team === suggestion.better)
+  const downs = suggestion.changes.filter((c) => c.team !== suggestion.better)
+
+  const toggle = (id: number) =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const apply = async () => {
+    const changes = suggestion.changes.filter((c) => picked.has(c.player_id)).map((c) => ({ player_id: c.player_id, level: c.to }))
+    if ((await run(() => api.changeLevels(changes))) === undefined) return
+    buzz()
+    onChanged()
+    onClose()
+  }
+
+  const group = (title: string, list: LevelSuggestion['changes']) =>
+    list.length > 0 && (
+      <fieldset className="suggest-group">
+        <legend>{title}</legend>
+        {list.map((c) => (
+          <label key={c.player_id} className="check suggest-row">
+            <input type="checkbox" checked={picked.has(c.player_id)} onChange={() => toggle(c.player_id)} />
+            <span className="suggest-name">{c.name}</span>
+            <span className="suggest-step">
+              {c.from} → <b>{c.to}</b>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    )
+
+  return (
+    <Sheet title="Gợi ý chỉnh level" onClose={onClose}>
+      <div className="stack">
+        <ErrorBanner message={error} onClose={() => setError(null)} />
+        <p className="suggest-lead">
+          Đã lưu tỉ số. <b>{names(better)}</b> đánh hơn kỳ vọng theo level <b>{suggestion.deviation} điểm</b>.
+        </p>
+        <p className="hint">Một trận đánh đôi không biết ai đánh hay hơn. Chọn người bạn thấy đúng là cần đổi, hoặc bỏ qua.</p>
+        {group('Nâng level', ups)}
+        {group('Hạ level', downs)}
+        <button className="btn btn-primary" disabled={busy || picked.size === 0} onClick={apply}>
+          {busy ? 'Đang đổi…' : picked.size === 0 ? 'Chọn người để đổi level' : `Đổi level ${picked.size} người`}
+        </button>
+        <button className="btn" disabled={busy} onClick={onClose}>
+          Bỏ qua
+        </button>
+      </div>
     </Sheet>
   )
 }

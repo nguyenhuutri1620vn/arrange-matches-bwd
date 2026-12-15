@@ -932,7 +932,8 @@ func TestMatchScoreAndHistory(t *testing.T) {
 	if _, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 21, B: 21}); !errors.Is(err, domain.ErrInvalidScore) {
 		t.Fatalf("tie score: %v", err)
 	}
-	rec, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 21, B: 15})
+	res, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 21, B: 15})
+	rec := res.Match
 	if err != nil || rec.Score == nil || *rec.Score != (domain.MatchScore{A: 21, B: 15}) {
 		t.Fatalf("set score: %+v %v", rec, err)
 	}
@@ -960,13 +961,76 @@ func TestMatchScoreAndHistory(t *testing.T) {
 	if hist, _ = f.svc.PlayerMatches(f.ctx, teamA.PlayerID); hist.Wins != 0 || hist.Losses != 1 {
 		t.Fatalf("after edit: %+v", hist)
 	}
-	if rec, err = f.svc.SetScore(f.ctx, draft.ID, nil); err != nil || rec.Score != nil {
-		t.Fatalf("clear score: %+v %v", rec, err)
+	if res, err = f.svc.SetScore(f.ctx, draft.ID, nil); err != nil || res.Match.Score != nil || res.Suggestion != nil {
+		t.Fatalf("clear score: %+v %v", res, err)
 	}
 	if hist, _ = f.svc.PlayerMatches(f.ctx, teamA.PlayerID); hist.Wins != 0 || hist.Losses != 0 || len(hist.Matches) != 1 {
 		t.Fatalf("after clear: %+v", hist)
 	}
 	if _, err := f.svc.SetScore(f.ctx, 9999, nil); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("unknown match: %v", err)
+	}
+}
+
+func TestLevelSuggestionAfterScore(t *testing.T) {
+	f := newFixture(t)
+	state := f.open(1, 4) // four men at TB: expected margin 0
+	state = f.must(f.svc.Propose(f.ctx, state.Courts[0].ID))
+	matchID := state.Courts[0].Match.ID
+	f.must(f.svc.Confirm(f.ctx, matchID, false))
+	f.must(f.svc.Finish(f.ctx, matchID))
+
+	res, err := f.svc.SetScore(f.ctx, matchID, &domain.MatchScore{A: 21, B: 15})
+	if err != nil || res.Suggestion != nil {
+		t.Fatalf("margin 6 must not suggest: %+v %v", res.Suggestion, err)
+	}
+	res, err = f.svc.SetScore(f.ctx, matchID, &domain.MatchScore{A: 9, B: 21})
+	if err != nil || res.Suggestion == nil {
+		t.Fatalf("margin 12 must suggest: %+v %v", res, err)
+	}
+	sg := res.Suggestion
+	if sg.Better != domain.TeamB || sg.Deviation != 12 || len(sg.Changes) != 4 {
+		t.Fatalf("suggestion: %+v", sg)
+	}
+	var up, down []LevelUpdate
+	for _, c := range sg.Changes {
+		want := domain.LevelTBMinus
+		if c.Team == domain.TeamB {
+			want = domain.LevelTBPlus
+		}
+		if c.From != domain.LevelTB || c.To != want {
+			t.Fatalf("change %+v, want %s", c, want)
+		}
+		if c.Team == domain.TeamB {
+			up = append(up, LevelUpdate{PlayerID: c.PlayerID, Level: c.To})
+		} else {
+			down = append(down, LevelUpdate{PlayerID: c.PlayerID, Level: c.To})
+		}
+	}
+
+	// The host ticks one winner; only that player changes, at once in the session.
+	players, err := f.svc.ChangeLevels(f.ctx, up[:1])
+	if err != nil || len(players) != 1 || players[0].Level != domain.LevelTBPlus {
+		t.Fatalf("change levels: %+v %v", players, err)
+	}
+	state = f.must(f.svc.Get(f.ctx, state.Session.ID))
+	changed := 0
+	for _, p := range state.Players {
+		if p.Level == domain.LevelTBPlus {
+			changed++
+		}
+	}
+	if changed != 1 {
+		t.Fatalf("%d players at TB+ in the session, want 1", changed)
+	}
+	// Re-assessed with the new level: TB+ team now expected to win by 2.
+	if res, _ = f.svc.SetScore(f.ctx, matchID, &domain.MatchScore{A: 9, B: 21}); res.Suggestion == nil || res.Suggestion.Deviation != 10 {
+		t.Fatalf("after change: %+v", res.Suggestion)
+	}
+	if _, err := f.svc.ChangeLevels(f.ctx, []LevelUpdate{{PlayerID: down[0].PlayerID, Level: "X"}}); !errors.Is(err, domain.ErrInvalidLevel) {
+		t.Fatalf("invalid level: %v", err)
+	}
+	if _, err := f.svc.ChangeLevels(f.ctx, nil); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("empty change: %v", err)
 	}
 }

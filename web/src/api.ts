@@ -22,6 +22,10 @@ export interface Settings {
   gender_gap_threshold: number
   balance_threshold: number
   repeat_lookback: number
+  /** Expected margin (21-point game) per point of team level difference. */
+  rating_points_per_level: number
+  /** Points off the expected margin before a level change is suggested. */
+  rating_suggest_margin: number
 }
 
 export interface Session {
@@ -184,6 +188,25 @@ export interface MatchRecord {
   team_b: MatchRecordPlayer[]
 }
 
+export interface LevelChange {
+  player_id: number
+  name: string
+  team: 'A' | 'B'
+  from: Level
+  to: Level
+}
+
+/** Shown after a score far from what the levels predict; the host picks who changes. */
+export interface LevelSuggestion {
+  better: 'A' | 'B'
+  deviation: number
+  changes: LevelChange[]
+}
+
+export interface ScoreResult extends MatchRecord {
+  level_suggestion: LevelSuggestion | null
+}
+
 export interface PlayerHistory {
   matches: MatchRecord[]
   wins: number
@@ -255,6 +278,7 @@ export const api = {
   updatePlayer: (p: Player) => put<Player>(`/api/players/${p.id}`, p),
   deletePlayer: (id: number) => del<unknown>(`/api/players/${id}`),
   playerMatches: (id: number) => get<PlayerHistory>(`/api/players/${id}/matches`),
+  changeLevels: (changes: { player_id: number; level: Level }[]) => post<Player[]>('/api/players/levels', { changes }),
 
   currentSession: () => get<SessionState | null>('/api/session/current'),
   createSession: (body: { court_count: number; fee_male: number; fee_female: number; court_fee: number }) =>
@@ -277,7 +301,7 @@ export const api = {
   finish: (matchId: number) => post<SessionState>(`/api/matches/${matchId}/finish`),
   /** Null for both clears the score. */
   setScore: (matchId: number, score_a: number | null, score_b: number | null) =>
-    put<MatchRecord>(`/api/matches/${matchId}/score`, { score_a, score_b }),
+    put<ScoreResult>(`/api/matches/${matchId}/score`, { score_a, score_b }),
   /** Fire-and-forget finish that survives the page closing (undo window cut short). */
   finishOnLeave: (matchId: number) => {
     fetch(`/api/matches/${matchId}/finish`, {

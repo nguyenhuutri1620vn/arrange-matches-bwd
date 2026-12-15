@@ -121,6 +121,7 @@ Giai đoạn sau MVP có thể mở cho nhiều host khác dùng.
 - Sân đang đánh hiển thị số phút đã đánh và giờ bắt đầu (ví dụ "12 phút · từ 20:04"), chỉ để host theo dõi. Không có giới hạn giờ, không cảnh báo quá giờ. 15 phút/trận chỉ dùng cho mô phỏng.
 - **Tỉ số:** trận `FINISHED` có thể có tỉ số một ván (ví dụ 21-17), host nhập sau khi kết thúc, không bắt buộc. Mỗi bên 0 đến 99, không hòa. Host sửa hoặc xóa tỉ số bất cứ lúc nào, kể cả khi buổi đã kết thúc. Tỉ số không ảnh hưởng số trận, tiền hay ghép trận (giai đoạn 1; dùng tỉ số để ghép là giai đoạn sau, chưa làm).
 - **Lịch sử trận:** trang buổi chơi liệt kê các trận đã kết thúc của buổi (sân, giờ, hai đội, tỉ số), mới nhất trước, xem được cả buổi đã kết thúc. Trang người chơi xem được lịch sử trận của từng người qua các buổi, kèm số trận thắng/thua tính trên các trận có tỉ số.
+- **Gợi ý chỉnh level sau trận:** ngay khi host lưu tỉ số, app so hiệu số thật với hiệu số kỳ vọng theo level. Hiệu số kỳ vọng của đội A = (tổng level đội A − tổng level đội B) × `rating_points_per_level` (mặc định 2). Hiệu số thật quy về ván 21 điểm: (điểm A − điểm B) × 21 / điểm đội thắng, làm tròn, chỉ dùng số nguyên. Độ lệch = hiệu số thật − hiệu số kỳ vọng. Khi |độ lệch| ≥ `rating_suggest_margin` (mặc định 8), khung nhập tỉ số hiện gợi ý: người đội đánh hơn kỳ vọng lên 1 bậc, người đội kia xuống 1 bậc (bỏ qua người đã ở TB+ hoặc Y). Mặc định không tick ai; host tick người muốn đổi rồi bấm "Đổi level", hoặc "Bỏ qua". App không bao giờ tự đổi level (không phải ELO tự động). Level mới áp dụng ngay cho các đề xuất sau, kể cả trong buổi đang chơi. Hai ngưỡng nằm trong Cài đặt.
 
 ### 5.6 Buổi chơi (Session)
 
@@ -330,6 +331,7 @@ Mô phỏng: Fable viết chương trình mô phỏng với danh sách người 
 - Giá thuê sân (`court_fee`): host tự nhập sau trong phần cấu hình; mặc định 0. Đây là khoản chi.
 - 2026-11-11: Host sửa phí tháng của Trang thành 667.000 (trước là 666.000). Thêm hai khoản chi "Chi phí ban đầu của sân" cho Trí và Trang (mục 12).
 - 2026-11-11: Thêm chi phí ban đầu tiền sân 1.400.000 và tiền cầu 630.000 (mục 12).
+- 2026-12-15: Gợi ý chỉnh level ngay sau mỗi trận có tỉ số lệch nhiều so với kỳ vọng theo level (5.5). Host chọn người đổi vì một trận đánh đôi không tách được ai đánh hay. Host duyệt.
 - 2026-12-15: Thêm ghi tỉ số trận và lịch sử trận theo buổi, theo người chơi (5.5). Nhập tỉ số sau khi kết thúc để giữ nguyên một chạm + hoàn tác 5 giây. Chưa dùng tỉ số để ghép trận. Host duyệt.
 - 2026-11-20: Sân đang đánh hiện số phút đã đánh và giờ bắt đầu (5.5). Vẫn không có giới hạn giờ hay cảnh báo quá giờ. Host duyệt.
 - 2026-11-20: Thêm hoàn tác 5 giây cho "Kết thúc trận" (5.5) và rung nhẹ khi bấm thao tác chính (7). Hoàn tác làm ở giao diện bằng cách trì hoãn lệnh, không thêm API hay trạng thái mới. Host yêu cầu.

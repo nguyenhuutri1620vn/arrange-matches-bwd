@@ -20,12 +20,23 @@ type MatchRules struct {
 	RepeatLookback int
 }
 
+// RatingRules tune the level suggestion shown after a scored match.
+type RatingRules struct {
+	// PointsPerLevel: expected winning margin, in a 21-point game, for each
+	// point of team level difference.
+	PointsPerLevel int
+	// SuggestMargin: how far the real margin must be from the expected one
+	// before a level change is suggested.
+	SuggestMargin int
+}
+
 // Settings are the app-wide defaults; fees prefill a new session.
 type Settings struct {
 	FeeMale   int64
 	FeeFemale int64
 	CourtFee  int64
 	Rules     MatchRules
+	Rating    RatingRules
 }
 
 // DefaultSettings is the single source of the default fees and thresholds.
@@ -39,6 +50,7 @@ func DefaultSettings() Settings {
 			BalanceThreshold:   2,
 			RepeatLookback:     3,
 		},
+		Rating: RatingRules{PointsPerLevel: 2, SuggestMargin: 8},
 	}
 }
 
@@ -48,6 +60,9 @@ func (s Settings) Validate() error {
 	}
 	r := s.Rules
 	if r.GenderGapThreshold < 0 || r.BalanceThreshold < 0 || r.RepeatLookback < 0 {
+		return ErrInvalidInput
+	}
+	if s.Rating.PointsPerLevel < 0 || s.Rating.SuggestMargin < 1 {
 		return ErrInvalidInput
 	}
 	return nil

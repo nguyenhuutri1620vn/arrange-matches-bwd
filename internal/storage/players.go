@@ -10,8 +10,8 @@ import (
 )
 
 var settingKeys = struct {
-	feeMale, feeFemale, courtFee, genderGap, balance, repeatLookback string
-}{"fee_male", "fee_female", "court_fee", "gender_gap_threshold", "balance_threshold", "repeat_lookback"}
+	feeMale, feeFemale, courtFee, genderGap, balance, repeatLookback, pointsPerLevel, suggestMargin string
+}{"fee_male", "fee_female", "court_fee", "gender_gap_threshold", "balance_threshold", "repeat_lookback", "rating_points_per_level", "rating_suggest_margin"}
 
 // GetSettings returns the stored settings; missing keys keep their defaults.
 func (q *Queries) GetSettings(ctx context.Context) (domain.Settings, error) {
@@ -42,6 +42,10 @@ func (q *Queries) GetSettings(ctx context.Context) (domain.Settings, error) {
 			s.Rules.BalanceThreshold = int(value)
 		case settingKeys.repeatLookback:
 			s.Rules.RepeatLookback = int(value)
+		case settingKeys.pointsPerLevel:
+			s.Rating.PointsPerLevel = int(value)
+		case settingKeys.suggestMargin:
+			s.Rating.SuggestMargin = int(value)
 		}
 	}
 	return s, rows.Err()
@@ -55,6 +59,8 @@ func (q *Queries) SaveSettings(ctx context.Context, s domain.Settings) error {
 		settingKeys.genderGap:      int64(s.Rules.GenderGapThreshold),
 		settingKeys.balance:        int64(s.Rules.BalanceThreshold),
 		settingKeys.repeatLookback: int64(s.Rules.RepeatLookback),
+		settingKeys.pointsPerLevel: int64(s.Rating.PointsPerLevel),
+		settingKeys.suggestMargin:  int64(s.Rating.SuggestMargin),
 	}
 	for key, value := range values {
 		if _, err := q.db.ExecContext(ctx,
