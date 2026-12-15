@@ -33,19 +33,23 @@ type settingsDTO struct {
 	GenderGapThreshold int   `json:"gender_gap_threshold"`
 	BalanceThreshold   int   `json:"balance_threshold"`
 	RepeatLookback     int   `json:"repeat_lookback"`
+	PointsPerLevel     int   `json:"rating_points_per_level"`
+	SuggestMargin      int   `json:"rating_suggest_margin"`
 }
 
 func toSettingsDTO(s domain.Settings) settingsDTO {
 	return settingsDTO{
 		FeeMale: s.FeeMale, FeeFemale: s.FeeFemale, CourtFee: s.CourtFee,
 		GenderGapThreshold: s.Rules.GenderGapThreshold, BalanceThreshold: s.Rules.BalanceThreshold, RepeatLookback: s.Rules.RepeatLookback,
+		PointsPerLevel: s.Rating.PointsPerLevel, SuggestMargin: s.Rating.SuggestMargin,
 	}
 }
 
 func (d settingsDTO) toDomain() domain.Settings {
 	return domain.Settings{
 		FeeMale: d.FeeMale, FeeFemale: d.FeeFemale, CourtFee: d.CourtFee,
-		Rules: domain.MatchRules{GenderGapThreshold: d.GenderGapThreshold, BalanceThreshold: d.BalanceThreshold, RepeatLookback: d.RepeatLookback},
+		Rules:  domain.MatchRules{GenderGapThreshold: d.GenderGapThreshold, BalanceThreshold: d.BalanceThreshold, RepeatLookback: d.RepeatLookback},
+		Rating: domain.RatingRules{PointsPerLevel: d.PointsPerLevel, SuggestMargin: d.SuggestMargin},
 	}
 }
 
