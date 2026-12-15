@@ -207,6 +207,22 @@ func TestSessionFlowOverHTTP(t *testing.T) {
 	if status := c.do("PUT", "/api/matches/"+itoa(matchID)+"/score", map[string]any{"score_a": nil, "score_b": nil}, &rec); status != http.StatusOK || rec.ScoreA != nil {
 		t.Fatalf("clear score: %d %+v", status, rec)
 	}
+
+	// Four TB men: a 21-17 game is close, 21-9 suggests level changes.
+	var res scoreResultDTO
+	if status := c.do("PUT", "/api/matches/"+itoa(matchID)+"/score", map[string]int{"score_a": 21, "score_b": 17}, &res); status != http.StatusOK || res.LevelSuggestion != nil {
+		t.Fatalf("close score: %d %+v", status, res.LevelSuggestion)
+	}
+	if status := c.do("PUT", "/api/matches/"+itoa(matchID)+"/score", map[string]int{"score_a": 21, "score_b": 9}, &res); status != http.StatusOK ||
+		res.LevelSuggestion == nil || res.LevelSuggestion.Better != "A" || res.LevelSuggestion.Deviation != 12 || len(res.LevelSuggestion.Changes) != 4 {
+		t.Fatalf("lopsided score: %d %+v", status, res.LevelSuggestion)
+	}
+	pick := res.LevelSuggestion.Changes[0]
+	var changed []playerDTO
+	if status := c.do("POST", "/api/players/levels", map[string]any{"changes": []map[string]any{{"player_id": pick.PlayerID, "level": pick.To}}}, &changed); status != http.StatusOK ||
+		len(changed) != 1 || changed[0].Level != pick.To {
+		t.Fatalf("change levels: %d %+v", status, changed)
+	}
 }
 
 func itoa(n int64) string {

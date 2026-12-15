@@ -353,3 +353,36 @@ type playerHistoryDTO struct {
 	Wins    int              `json:"wins"`
 	Losses  int              `json:"losses"`
 }
+
+type levelChangeDTO struct {
+	PlayerID int64        `json:"player_id"`
+	Name     string       `json:"name"`
+	Team     domain.Team  `json:"team"`
+	From     domain.Level `json:"from"`
+	To       domain.Level `json:"to"`
+}
+
+type levelSuggestionDTO struct {
+	Better    domain.Team      `json:"better"`
+	Deviation int              `json:"deviation"`
+	Changes   []levelChangeDTO `json:"changes"`
+}
+
+// scoreResultDTO is the match record plus, when the score is far from what
+// the levels predict, a level suggestion for the host.
+type scoreResultDTO struct {
+	matchRecordDTO
+	LevelSuggestion *levelSuggestionDTO `json:"level_suggestion"`
+}
+
+func toScoreResultDTO(r session.ScoreResult) scoreResultDTO {
+	out := scoreResultDTO{matchRecordDTO: toMatchRecordDTO(r.Match)}
+	if sg := r.Suggestion; sg != nil {
+		dto := &levelSuggestionDTO{Better: sg.Better, Deviation: sg.Deviation, Changes: []levelChangeDTO{}}
+		for _, c := range sg.Changes {
+			dto.Changes = append(dto.Changes, levelChangeDTO{PlayerID: c.PlayerID, Name: c.Name, Team: c.Team, From: c.From, To: c.To})
+		}
+		out.LevelSuggestion = dto
+	}
+	return out
+}

@@ -75,6 +75,7 @@ func New(cfg Config) http.Handler {
 	route("PUT /api/players/{id}", s.updatePlayer)
 	route("DELETE /api/players/{id}", s.deletePlayer)
 	route("GET /api/players/{id}/matches", s.playerMatches)
+	route("POST /api/players/levels", s.changeLevels)
 
 	route("GET /api/session/current", s.currentSession)
 	route("POST /api/sessions", s.createSession)

@@ -316,11 +316,36 @@ func (s *server) setScore(r *http.Request) (any, error) {
 	case req.ScoreA != nil || req.ScoreB != nil:
 		return nil, domain.ErrInvalidScore
 	}
-	rec, err := s.sessions.SetScore(r.Context(), id, score)
+	res, err := s.sessions.SetScore(r.Context(), id, score)
 	if err != nil {
 		return nil, err
 	}
-	return toMatchRecordDTO(rec), nil
+	return toScoreResultDTO(res), nil
+}
+
+func (s *server) changeLevels(r *http.Request) (any, error) {
+	var req struct {
+		Changes []struct {
+			PlayerID int64        `json:"player_id"`
+			Level    domain.Level `json:"level"`
+		} `json:"changes"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	updates := make([]session.LevelUpdate, 0, len(req.Changes))
+	for _, c := range req.Changes {
+		updates = append(updates, session.LevelUpdate{PlayerID: c.PlayerID, Level: c.Level})
+	}
+	players, err := s.sessions.ChangeLevels(r.Context(), updates)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]playerDTO, 0, len(players))
+	for _, p := range players {
+		out = append(out, toPlayerDTO(p))
+	}
+	return out, nil
 }
 
 func (s *server) sessionMatches(r *http.Request) (any, error) {
