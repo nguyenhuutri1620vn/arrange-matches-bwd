@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Court, type Gender, type GroupChoice, type GroupPhase, type Level, type Player, type SessionGroup, type SessionPlayer, type SessionState } from '../api'
 import { dateVN, LEVELS, money, parseMoney, timeVN } from '../format'
+import { SessionMatchHistory } from '../history'
 import { buzz, ErrorBanner, Field, GenderMark, LevelTag, MoneyInput, Rally, Segmented, Sheet, Shuttle, useAction, useNow } from '../ui'
 
 const POLL_MS = 3000
@@ -12,7 +13,7 @@ const UNDO_MS = 5000
 export function SessionPage() {
   // undefined: first load; null: no open session.
   const [state, setState] = useState<SessionState | null | undefined>(undefined)
-  const [view, setView] = useState<'courts' | 'fees'>('courts')
+  const [view, setView] = useState<'courts' | 'fees' | 'history'>('courts')
   const { busy, error, setError, run } = useAction()
   // Bumped on every change so a poll that started earlier cannot overwrite
   // newer state.
@@ -69,13 +70,19 @@ export function SessionPage() {
           options={[
             ['courts', 'Sân và hàng chờ'],
             ['fees', 'Thu phí'],
+            ['history', 'Lịch sử'],
           ]}
         />
       </div>
       {view === 'courts' ? (
         <CourtsView state={state} busy={busy} act={act} finishes={finishes} />
-      ) : (
+      ) : view === 'fees' ? (
         <FeesView state={state} busy={busy} act={act} />
+      ) : (
+        <div className="pad stack">
+          {/* Total matches played changes exactly when a match finishes. */}
+          <SessionMatchHistory sessionId={state.session.id} refreshKey={state.players.reduce((n, p) => n + p.matches_played, 0)} />
+        </div>
       )}
       <UndoToasts finishes={finishes} />
     </>

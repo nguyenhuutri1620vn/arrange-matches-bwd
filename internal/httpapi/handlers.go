@@ -296,3 +296,53 @@ func (s *server) reportSession(r *http.Request) (any, error) {
 	}
 	return sessionReportDTO{stateDTO: toStateDTO(state), Transactions: toTransactionDTOs(txs)}, nil
 }
+
+func (s *server) setScore(r *http.Request) (any, error) {
+	id, err := pathID(r)
+	if err != nil {
+		return nil, err
+	}
+	var req struct {
+		ScoreA *int `json:"score_a"`
+		ScoreB *int `json:"score_b"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	var score *domain.MatchScore
+	switch {
+	case req.ScoreA != nil && req.ScoreB != nil:
+		score = &domain.MatchScore{A: *req.ScoreA, B: *req.ScoreB}
+	case req.ScoreA != nil || req.ScoreB != nil:
+		return nil, domain.ErrInvalidScore
+	}
+	rec, err := s.sessions.SetScore(r.Context(), id, score)
+	if err != nil {
+		return nil, err
+	}
+	return toMatchRecordDTO(rec), nil
+}
+
+func (s *server) sessionMatches(r *http.Request) (any, error) {
+	id, err := pathID(r)
+	if err != nil {
+		return nil, err
+	}
+	recs, err := s.sessions.SessionMatches(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	return toMatchRecordDTOs(recs), nil
+}
+
+func (s *server) playerMatches(r *http.Request) (any, error) {
+	id, err := pathID(r)
+	if err != nil {
+		return nil, err
+	}
+	h, err := s.sessions.PlayerMatches(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	return playerHistoryDTO{Matches: toMatchRecordDTOs(h.Matches), Wins: h.Wins, Losses: h.Losses}, nil
+}

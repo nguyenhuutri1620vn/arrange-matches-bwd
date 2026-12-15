@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type Gender, type Level, type Player } from '../api'
 import { LEVELS, money, parseMoney } from '../format'
+import { PlayerMatchHistory } from '../history'
 import { ErrorBanner, Field, GenderMark, LevelTag, MoneyInput, Segmented, Sheet, useAction } from '../ui'
 
 const BLANK: Omit<Player, 'id'> = { name: '', gender: 'M', level: 'TBY', is_regular: false, monthly_fee: 0, note: '' }
@@ -158,6 +159,7 @@ function PlayerSheet({ player, onClose, onSaved }: { player: Player | Omit<Playe
           ))}
         {confirmDelete && <p className="hint">Lịch sử các buổi cũ của người này vẫn được giữ.</p>}
       </form>
+      {existing && <PlayerMatchHistory playerId={existing.id} />}
     </Sheet>
   )
 }

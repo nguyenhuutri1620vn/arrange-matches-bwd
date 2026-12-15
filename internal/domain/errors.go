@@ -32,6 +32,7 @@ var (
 	ErrInvalidAmount   = newErr(KindInvalid, "invalid_amount", "Số tiền không hợp lệ.")
 	ErrInvalidDate     = newErr(KindInvalid, "invalid_date", "Ngày không hợp lệ.")
 	ErrInvalidCategory = newErr(KindInvalid, "invalid_category", "Danh mục không hợp lệ.")
+	ErrInvalidScore    = newErr(KindInvalid, "invalid_score", "Tỉ số không hợp lệ: mỗi bên từ 0 đến 99 và không được hòa.")
 
 	ErrNotEnoughPlayers    = newErr(KindConflict, "not_enough_players", "Chưa đủ 4 người trong hàng chờ.")
 	ErrNoValidLineup       = newErr(KindConflict, "no_valid_lineup", "Không có đội hình hợp lệ từ hàng chờ hiện tại.")
@@ -55,6 +56,7 @@ var (
 	ErrInvalidTransition = newErr(KindConflict, "invalid_transition", "Không thể chuyển trạng thái.")
 	ErrMatchNotDraft     = newErr(KindConflict, "match_not_draft", "Trận này không còn là đề xuất.")
 	ErrMatchNotOngoing   = newErr(KindConflict, "match_not_ongoing", "Trận này không đang diễn ra.")
+	ErrMatchNotFinished  = newErr(KindConflict, "match_not_finished", "Chỉ nhập tỉ số cho trận đã kết thúc.")
 	ErrTransactionIsAuto = newErr(KindConflict, "transaction_is_auto", "Khoản phí buổi được tính tự động theo cờ đã thu, không sửa trực tiếp.")
 	ErrNotRegularPlayer  = newErr(KindConflict, "not_regular_player", "Phí tháng chỉ dành cho người cố định.")
 	ErrInvalidGroup      = newErr(KindInvalid, "invalid_group", "Nhóm không hợp lệ.")
