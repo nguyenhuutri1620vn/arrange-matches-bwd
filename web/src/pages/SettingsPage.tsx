@@ -38,8 +38,11 @@ export function SettingsPage({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  const setRule = (key: 'gender_gap_threshold' | 'balance_threshold' | 'repeat_lookback', value: string) =>
-    settings && setSettings({ ...settings, [key]: Math.max(0, Number(value) || 0) })
+  const setRule = (
+    key: 'gender_gap_threshold' | 'balance_threshold' | 'repeat_lookback' | 'rating_points_per_level' | 'rating_suggest_margin',
+    value: string,
+    min = 0,
+  ) => settings && setSettings({ ...settings, [key]: Math.max(min, Number(value) || 0) })
 
   return (
     <>
@@ -76,6 +79,27 @@ export function SettingsPage({ onLogout }: { onLogout: () => void }) {
           </Field>
           <Field label="Tránh lặp đồng đội, đối thủ trong số trận gần nhất">
             <input type="number" min={0} max={5} value={settings.repeat_lookback} onChange={(e) => setRule('repeat_lookback', e.target.value)} />
+          </Field>
+
+          <h2>Gợi ý chỉnh level sau trận</h2>
+          <p className="hint">Sau khi nhập tỉ số, app so hiệu số thật (quy về ván 21) với hiệu số kỳ vọng theo level và gợi ý khi lệch nhiều.</p>
+          <Field label="Mỗi điểm level chênh lệch ứng với (điểm cầu)">
+            <input
+              type="number"
+              min={0}
+              max={10}
+              value={settings.rating_points_per_level}
+              onChange={(e) => setRule('rating_points_per_level', e.target.value)}
+            />
+          </Field>
+          <Field label="Gợi ý khi lệch so với kỳ vọng từ (điểm cầu)">
+            <input
+              type="number"
+              min={1}
+              max={21}
+              value={settings.rating_suggest_margin}
+              onChange={(e) => setRule('rating_suggest_margin', e.target.value, 1)}
+            />
           </Field>
 
           <button className="btn btn-primary" disabled={busy}>

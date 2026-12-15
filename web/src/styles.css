@@ -1420,3 +1420,48 @@ form .error {
 .history-tally {
   font-size: 0.875rem;
 }
+
+/* Level suggestion after a score */
+
+.suggest-lead {
+  font-size: 0.9375rem;
+}
+
+.suggest-group {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.suggest-group legend {
+  padding: 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.suggest-row + .suggest-row {
+  border-top: 1px solid var(--line);
+}
+
+.suggest-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--court);
+}
+
+.suggest-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.suggest-step {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.suggest-step b {
+  color: var(--ink);
+}
