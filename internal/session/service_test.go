@@ -909,3 +909,64 @@ func TestGroupOfFivePlaysFourTogether(t *testing.T) {
 		}
 	}
 }
+
+func TestMatchScoreAndHistory(t *testing.T) {
+	f := newFixture(t)
+	state := f.open(1, 6)
+	sessionID := state.Session.ID
+	state = f.must(f.svc.Propose(f.ctx, state.Courts[0].ID))
+	draft := state.Courts[0].Match
+	if _, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 21, B: 15}); !errors.Is(err, domain.ErrMatchNotFinished) {
+		t.Fatalf("score on draft: %v", err)
+	}
+	f.must(f.svc.Confirm(f.ctx, draft.ID, false))
+	state = f.must(f.svc.Finish(f.ctx, draft.ID))
+
+	records, err := f.svc.SessionMatches(f.ctx, sessionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 1 || records[0].ID != draft.ID || len(records[0].Players) != 4 || records[0].Score != nil || records[0].CourtIndex != 1 {
+		t.Fatalf("history after one match: %+v", records)
+	}
+	if _, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 21, B: 21}); !errors.Is(err, domain.ErrInvalidScore) {
+		t.Fatalf("tie score: %v", err)
+	}
+	rec, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 21, B: 15})
+	if err != nil || rec.Score == nil || *rec.Score != (domain.MatchScore{A: 21, B: 15}) {
+		t.Fatalf("set score: %+v %v", rec, err)
+	}
+
+	var teamA domain.MatchRecordPlayer
+	for _, p := range rec.Players {
+		if p.Team == domain.TeamA {
+			teamA = p
+			break
+		}
+	}
+	hist, err := f.svc.PlayerMatches(f.ctx, teamA.PlayerID)
+	if err != nil || len(hist.Matches) != 1 || hist.Wins != 1 || hist.Losses != 0 {
+		t.Fatalf("player history: %+v %v", hist, err)
+	}
+
+	// Ending the session drops the follow-up draft; scores stay editable.
+	f.must(f.svc.End(f.ctx, sessionID))
+	if records, _ = f.svc.SessionMatches(f.ctx, sessionID); len(records) != 1 {
+		t.Fatalf("history after end: %d records", len(records))
+	}
+	if _, err := f.svc.SetScore(f.ctx, draft.ID, &domain.MatchScore{A: 10, B: 21}); err != nil {
+		t.Fatal(err)
+	}
+	if hist, _ = f.svc.PlayerMatches(f.ctx, teamA.PlayerID); hist.Wins != 0 || hist.Losses != 1 {
+		t.Fatalf("after edit: %+v", hist)
+	}
+	if rec, err = f.svc.SetScore(f.ctx, draft.ID, nil); err != nil || rec.Score != nil {
+		t.Fatalf("clear score: %+v %v", rec, err)
+	}
+	if hist, _ = f.svc.PlayerMatches(f.ctx, teamA.PlayerID); hist.Wins != 0 || hist.Losses != 0 || len(hist.Matches) != 1 {
+		t.Fatalf("after clear: %+v", hist)
+	}
+	if _, err := f.svc.SetScore(f.ctx, 9999, nil); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("unknown match: %v", err)
+	}
+}

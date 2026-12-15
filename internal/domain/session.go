@@ -67,9 +67,7 @@ type Match struct {
 	Status     MatchStatus
 	StartedAt  *time.Time
 	FinishedAt *time.Time
-	// Score is set only on finished matches, and only when the host entered it.
-	Score   *MatchScore
-	Players []MatchPlayer
+	Players    []MatchPlayer
 }
 
 // MatchScore is the score of the one game a match is played to.
