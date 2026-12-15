@@ -141,3 +141,19 @@ func TestVNDate(t *testing.T) {
 		t.Fatalf("VNDate = %s, want 2026-11-01", got)
 	}
 }
+
+func TestMatchScoreValidate(t *testing.T) {
+	for _, s := range []MatchScore{{21, 17}, {17, 21}, {0, 1}, {99, 98}} {
+		if err := s.Validate(); err != nil {
+			t.Fatalf("%v: %v", s, err)
+		}
+	}
+	for _, s := range []MatchScore{{21, 21}, {-1, 5}, {100, 3}, {5, 100}} {
+		if err := s.Validate(); !errors.Is(err, ErrInvalidScore) {
+			t.Fatalf("%v: want ErrInvalidScore, got %v", s, err)
+		}
+	}
+	if (MatchScore{21, 17}).Winner() != TeamA || (MatchScore{10, 21}).Winner() != TeamB {
+		t.Fatal("wrong winner")
+	}
+}

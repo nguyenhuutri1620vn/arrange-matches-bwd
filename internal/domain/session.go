@@ -67,7 +67,52 @@ type Match struct {
 	Status     MatchStatus
 	StartedAt  *time.Time
 	FinishedAt *time.Time
-	Players    []MatchPlayer
+	// Score is set only on finished matches, and only when the host entered it.
+	Score   *MatchScore
+	Players []MatchPlayer
+}
+
+// MatchScore is the score of the one game a match is played to.
+type MatchScore struct {
+	A, B int
+}
+
+const maxGamePoints = 99
+
+func (s MatchScore) Validate() error {
+	if s.A < 0 || s.B < 0 || s.A > maxGamePoints || s.B > maxGamePoints || s.A == s.B {
+		return ErrInvalidScore
+	}
+	return nil
+}
+
+// Winner assumes a valid score (no tie).
+func (s MatchScore) Winner() Team {
+	if s.A > s.B {
+		return TeamA
+	}
+	return TeamB
+}
+
+// MatchRecord is a finished match as shown in the history.
+type MatchRecord struct {
+	ID          int64
+	SessionID   int64
+	SessionDate string
+	CourtIndex  int
+	StartedAt   *time.Time
+	FinishedAt  *time.Time
+	Score       *MatchScore
+	Players     []MatchRecordPlayer
+}
+
+type MatchRecordPlayer struct {
+	SessionPlayerID int64
+	PlayerID        int64
+	Name            string
+	Gender          Gender
+	Level           Level
+	Team            Team
 }
 
 // SessionFees sums the fees of a session's players.
