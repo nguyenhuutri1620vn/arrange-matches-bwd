@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type MonthReport, type SessionPlayer, type SessionReport, type SessionRow, type Summary, type Totals } from '../api'
 import { categoryLabel, dateVN, money, monthVN, signed } from '../format'
 import { ErrorBanner, GenderMark, LevelTag, useAction } from '../ui'
+import { SessionMatchHistory } from '../history'
 import { FeeSheet } from './SessionPage'
 
 /** Drill-down report: total → month → session → player. */
@@ -269,6 +270,12 @@ function SessionDetail({ row, onChanged }: { row: SessionRow; onChanged: () => v
             </li>
           ))}
         </ul>
+      )}
+      {detail !== null && detail.players.length > 0 && (
+        <>
+          <h3>Lịch sử trận</h3>
+          <SessionMatchHistory sessionId={id} />
+        </>
       )}
       {editing && <FeeSheet player={editing} busy={busy} act={act} onClose={() => setEditing(null)} />}
     </div>

@@ -162,6 +162,34 @@ export interface MonthReport extends Totals {
   unlinked_totals: Totals
 }
 
+export interface MatchRecordPlayer {
+  session_player_id: number
+  player_id: number
+  name: string
+  gender: Gender
+  level: Level
+}
+
+/** A finished match; score_a/score_b are both null until the host enters them. */
+export interface MatchRecord {
+  id: number
+  session_id: number
+  session_date: string
+  court_index: number
+  started_at: string | null
+  finished_at: string | null
+  score_a: number | null
+  score_b: number | null
+  team_a: MatchRecordPlayer[]
+  team_b: MatchRecordPlayer[]
+}
+
+export interface PlayerHistory {
+  matches: MatchRecord[]
+  wins: number
+  losses: number
+}
+
 export interface SessionReport extends SessionState {
   transactions: Transaction[]
 }
@@ -226,11 +254,13 @@ export const api = {
   createPlayer: (p: Omit<Player, 'id'>) => post<Player>('/api/players', p),
   updatePlayer: (p: Player) => put<Player>(`/api/players/${p.id}`, p),
   deletePlayer: (id: number) => del<unknown>(`/api/players/${id}`),
+  playerMatches: (id: number) => get<PlayerHistory>(`/api/players/${id}/matches`),
 
   currentSession: () => get<SessionState | null>('/api/session/current'),
   createSession: (body: { court_count: number; fee_male: number; fee_female: number; court_fee: number }) =>
     post<SessionState>('/api/sessions', body),
   endSession: (id: number) => post<SessionState>(`/api/sessions/${id}/end`),
+  sessionMatches: (id: number) => get<MatchRecord[]>(`/api/sessions/${id}/matches`),
   setCourtCount: (id: number, court_count: number) => put<SessionState>(`/api/sessions/${id}/courts`, { court_count }),
   checkIn: (sessionId: number, player_id: number, group: GroupChoice = {}) =>
     post<SessionState>(`/api/sessions/${sessionId}/players`, { player_id, ...group }),
@@ -245,6 +275,9 @@ export const api = {
   confirm: (matchId: number, force: boolean) => post<SessionState>(`/api/matches/${matchId}/confirm`, { force }),
   dismiss: (matchId: number) => del<SessionState>(`/api/matches/${matchId}`),
   finish: (matchId: number) => post<SessionState>(`/api/matches/${matchId}/finish`),
+  /** Null for both clears the score. */
+  setScore: (matchId: number, score_a: number | null, score_b: number | null) =>
+    put<MatchRecord>(`/api/matches/${matchId}/score`, { score_a, score_b }),
   /** Fire-and-forget finish that survives the page closing (undo window cut short). */
   finishOnLeave: (matchId: number) => {
     fetch(`/api/matches/${matchId}/finish`, {
